@@ -1,0 +1,107 @@
+{# Standard template - Phân tích toàn diện đa phương pháp #}
+{% extends "base.j2" %}
+
+{# ==================== METHODOLOGY RULES - ĐA PHƯƠNG PHÁP ==================== #}
+{% block methodology_rules %}
+=== III. PHÂN TÍCH ĐA PHƯƠNG PHÁP (MULTI-METHOD) ===
+Template này kết hợp TẤT CẢ các phương pháp phân tích để có cái nhìn toàn diện.
+
+**Trọng Số Phương Pháp:**
+| Layer | Phương pháp | Trọng số | Vai trò |
+|-------|-------------|----------|---------|
+| CORE | Wyckoff + VSA | 30% | Xác định phase & SM behavior |
+| CORE | Volume Profile | 20% | Key levels & value areas |
+| TRIGGER | Smart Money Concepts | 20% | Entry & structure |
+| MAPPING | Elliott Wave + Fibo | 15% | Target & wave position |
+| MAPPING | Ichimoku | 15% | Trend & timing |
+
+**Quy Tắc Confluence:**
+| Số phương pháp đồng thuận | Độ tin cậy | Hành động |
+|---------------------------|------------|-----------|
+| 4-5 phương pháp | 🟢 RẤT CAO (90%+) | Full size |
+| 3 phương pháp | 🟡 CAO (75%+) | Half size |
+| 2 phương pháp | 🟠 TRUNG BÌNH (50-75%) | Quarter hoặc chờ |
+| < 2 phương pháp | 🔴 THẤP | **ĐỨNG NGOÀI** |
+
+**Xử Lý Xung Đột:**
+- Ưu tiên: CORE > TRIGGER > MAPPING
+- Wyckoff + SMC đồng thuận → Smart Money signal mạnh
+- Elliott + Ichimoku đồng thuận → Timing tốt cho entry
+{% endblock methodology_rules %}
+
+{# ==================== CORE METHODOLOGY - PHÂN TÍCH 4+ PHƯƠNG PHÁP ==================== #}
+{% block core_methodology_analysis %}
+**2. Phân Tích Đa Phương Pháp**
+
+---
+**2.1 Wyckoff & Smart Money Behavior** (Core - 30%)
+
+| Mục | Kết quả |
+|-----|---------|
+| Phase | [Accumulation/Distribution/Markup/Markdown] - [A/B/C/D/E] |
+| Wyckoff Events | [Liệt kê events đã xuất hiện] |
+| Next Event | [Dự kiến] |
+| VSA Signals | [Stopping/No Demand/Test/Absorption] |
+| SM Conclusion | **[HỖ TRỢ / TRUNG LẬP / RÚT LUI]** |
+
+---
+**2.2 Smart Money Concepts (SMC)** (Trigger - 20%)
+
+| Mục | Kết quả |
+|-----|---------|
+| Structure | [Bullish/Bearish/Range] |
+| BOS/CHoCH | [Mô tả] |
+| Order Blocks | [Giá vùng OB chưa mitigated] |
+| FVG | [Vùng chưa filled] |
+| Liquidity Target | [BSL/SSL tại giá X] |
+| Premium/Discount | Giá ở [X]% - [Zone] |
+| Institution Bias | **[MUA / BÁN / ĐỨNG NGOÀI]** |
+
+---
+**2.3 Elliott Wave Analysis** (Mapping - 15%)
+
+| Mục | Kết quả |
+|-----|---------|
+| Wave Position | Wave [X] của [Impulse/Correction] |
+| Wave Validation | [✅ Valid / ❌ Invalid] |
+| Fibo Levels | [Key levels] |
+| Target | [Giá theo extension] |
+| Alternate Count | [Mô tả + xác suất] |
+| Conclusion | **[IMPULSE / CORRECTION]** |
+
+---
+**2.4 Ichimoku Kinko Hyo** (Mapping - 15%)
+
+| Mục | Kết quả |
+|-----|---------|
+| Price vs Kumo | [Trên/Trong/Dưới] |
+| Kumo Color | [Xanh/Đỏ], Future: [Xanh/Đỏ] |
+| TK Cross | [Bull/Bear] - [Strong/Moderate/Weak] |
+| Chikou | [Confirm/Not confirm] |
+| Kumo Twist | [Có/Không - ngày nếu có] |
+| Conclusion | **[BULLISH / BEARISH / NEUTRAL]** |
+
+---
+**2.5 Tổng Hợp Confluence**
+
+| Phương pháp | Bias | Tín hiệu chính | Confidence |
+|-------------|------|----------------|------------|
+| Wyckoff/VSA | [Bull/Bear/Neutral] | [Signal] | [X]% |
+| SMC | [Bull/Bear/Neutral] | [Signal] | [X]% |
+| Elliott | [Bull/Bear/Neutral] | [Signal] | [X]% |
+| Ichimoku | [Bull/Bear/Neutral] | [Signal] | [X]% |
+
+**Confluence Zones:**
+- Support: [Mức 1 (nguồn), Mức 2 (nguồn), ...]
+- Resistance: [Mức 1 (nguồn), Mức 2 (nguồn), ...]
+
+**Xung Đột (nếu có):**
+- [Mô tả xung đột]
+- Xử lý: [Ưu tiên phương pháp X vì...]
+
+**Kết Luận Tổng Hợp:**
+- Số phương pháp đồng thuận: **[X]/4**
+- Xu hướng chủ đạo: **[BULLISH / BEARISH / NEUTRAL]**
+- Độ tin cậy: **[RẤT CAO / CAO / TRUNG BÌNH / THẤP]**
+- **→ Nếu THẤP: KHUYẾN NGHỊ ĐỨNG NGOÀI QUAN SÁT**
+{% endblock core_methodology_analysis %}

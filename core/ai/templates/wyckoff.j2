@@ -1,0 +1,81 @@
+{# Wyckoff template - Tập trung phương pháp Wyckoff #}
+{% extends "base.j2" %}
+
+{% block methodology_rules %}
+=== III. PHƯƠNG PHÁP WYCKOFF ===
+Phân tích tập trung Wyckoff Method và Volume Spread Analysis (VSA).
+
+**1. Ba Quy Luật Wyckoff**
+| Quy luật | Mô tả | Ứng dụng |
+|----------|-------|----------|
+| Cung - Cầu | Bên nào kiểm soát thị trường | Xác định xu hướng |
+| Nguyên nhân - Kết quả | Thời gian tích lũy → Mục tiêu giá | Point & Figure count |
+| Nỗ lực - Kết quả | Volume vs Price Spread | Xác nhận sức mạnh |
+
+**2. Accumulation Schematic**
+```
+Phase A: PS → SC → AR → ST (Stopping action)
+Phase B: Xây dựng nguyên nhân, test cung/cầu
+Phase C: Spring / LPS (Test cuối cùng)
+Phase D: SOS + Volume tăng (Breakout)
+Phase E: Markup (Xu hướng tăng)
+```
+
+**3. Distribution Schematic**
+```
+Phase A: PSY → BC → AR → ST
+Phase B: Xây dựng nguyên nhân phân phối
+Phase C: UTAD (Test cuối cùng)
+Phase D: SOW (Sign of Weakness)
+Phase E: Markdown (Xu hướng giảm)
+```
+
+**4. VSA Quick Reference**
+| Volume | Spread | Vị trí | Tín hiệu | Hành động |
+|--------|--------|--------|----------|-----------|
+| Cao | Nhỏ | Đỉnh | Churning | ⚠️ Chuẩn bị bán |
+| Cao | Lớn lên | Đáy | Stopping | ✅ Quan sát mua |
+| Thấp | Nhỏ | Uptrend | No Demand | ⚠️ Yếu đi |
+| Thấp | Nhỏ | Downtrend | No Supply | ✅ Test thành công |
+| Cực cao | Đảo chiều | Đỉnh/Đáy | Climax | ⚠️ Kết thúc trend |
+
+{% endblock methodology_rules %}
+
+{# GHI ĐÈ block core_methodology_analysis #}
+{% block core_methodology_analysis %}
+**2. Phân tích Wyckoff Method**
+
+a. **Định vị Phase hiện tại**
+   - Giai đoạn: [Accumulation / Markup / Distribution / Markdown]
+   - Phase cụ thể: [A / B / C / D / E]
+   - Thời gian trong phase: [X tuần/tháng]
+
+b. **Wyckoff Events đã xuất hiện**
+   | Sự kiện | Ngày | Volume | Xác nhận VSA |
+   |---------|------|--------|--------------|
+   | [Event] | [Date] | [High/Low] | [Có/Không] |
+   
+   - Sự kiện tiếp theo dự kiến: [...]
+
+c. **Volume Spread Analysis (VSA)**
+   - Effort vs Result: [Match / Mismatch]
+   - Các tín hiệu VSA gần đây:
+     * Stopping Volume: [Có/Không] - [Vị trí]
+     * No Demand/Supply: [Có/Không] - [Vị trí]
+     * Test: [Thành công/Thất bại]
+     * Absorption: [Có/Không]
+
+d. **Composite Operator Footprint**
+   - Smart Money đang: **[TÍCH LŨY / PHÂN PHỐI / TRUNG LẬP]**
+   - Dấu hiệu trap (Spring/Upthrust): [Có/Không]
+   - Kết luận: Smart Money **[HỖ TRỢ / TRUNG LẬP / RÚT LUI]**
+
+e. **Point & Figure Target** (nếu có)
+   - Chiều rộng range: [X điểm]
+   - Mục tiêu P&F: [Giá target]
+
+**LƯU Ý JSON (method="wyckoff"):**
+- `phase`: "Accumulation Phase A/B/C/D/E", "Distribution Phase A/B/C/D/E", "Markup", "Markdown"
+- `next_event`: "Expecting Spring", "SOS forming", "LPS test", "UTAD imminent", "SOW developing"
+- `key_levels`: Creek, Ice, Range Support/Resistance
+{% endblock core_methodology_analysis %}

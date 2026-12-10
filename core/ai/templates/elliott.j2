@@ -1,0 +1,96 @@
+{# Elliott Wave template - Tập trung lý thuyết sóng Elliott #}
+{% extends "base.j2" %}
+
+{% block methodology_rules %}
+=== III. PHƯƠNG PHÁP ELLIOTT WAVE ===
+Phân tích tập trung lý thuyết sóng Elliott và Fibonacci.
+
+**1. Cấu Trúc Sóng Cơ Bản (5-3)**
+```
+Impulse (5 sóng):     Correction (3 sóng):
+    5                       A
+   /\                      /
+  /  \                    /
+ 3    \                  B
+/\     \                  \
+1  2    4                  C
+```
+
+**2. Ba Quy Tắc Bất Biến (KHÔNG BAO GIỜ VI PHẠM)**
+| Quy tắc | Mô tả | Nếu vi phạm |
+|---------|-------|-------------|
+| #1 | Sóng 2 KHÔNG hồi > 100% sóng 1 | Wave count SAI |
+| #2 | Sóng 3 KHÔNG là ngắn nhất | Wave count SAI |
+| #3 | Sóng 4 KHÔNG overlap vùng giá sóng 1 | Trừ Diagonal |
+
+**3. Fibonacci Guidelines**
+| Sóng | Retracement | Extension |
+|------|-------------|-----------|
+| Wave 2 | 50% - 61.8% của W1 | - |
+| Wave 3 | - | 161.8% hoặc 261.8% của W1 |
+| Wave 4 | 38.2% của W3 | - |
+| Wave 5 | - | 100% hoặc 61.8% của W1 |
+| Wave A | - | - |
+| Wave B | 50% - 78.6% của WA | - |
+| Wave C | - | 100% - 161.8% của WA |
+
+**4. Mô Hình Điều Chỉnh**
+- **Zigzag** (5-3-5): Điều chỉnh sắc nét
+- **Flat** (3-3-5): Điều chỉnh sideways
+- **Triangle** (3-3-3-3-3): Consolidation trước breakout
+- **Complex**: WXY, WXYXZ
+{% endblock methodology_rules %}
+
+{# GHI ĐÈ block core_methodology_analysis #}
+{% block core_methodology_analysis %}
+**2. Phân tích Elliott Wave**
+
+a. **Wave Count Chính (Daily)**
+   - Vị trí hiện tại: **Wave [1/2/3/4/5] của [Impulse/Correction]**
+   - Degree: [Primary / Intermediate / Minor]
+   - Extended Wave: [Có/Không] - Dự kiến Wave [3/5]
+
+b. **Wave Validation (3 Quy Tắc)**
+   | Quy tắc | Kiểm tra | Kết quả |
+   |---------|----------|---------|
+   | Sóng 2 < 100% Sóng 1 | [Giá W1 start/end, W2 end] | ✅/❌ |
+   | Sóng 3 không ngắn nhất | [Length W1, W3, W5] | ✅/❌ |
+   | Sóng 4 không overlap W1 | [W1 top, W4 low] | ✅/❌ |
+   
+   → Wave count: **[VALID / INVALID]**
+
+c. **Fibonacci Targets**
+   | Level | Giá | Vai trò |
+   |-------|-----|---------|
+   | 38.2% | [X] | [Support/Resistance] |
+   | 50% | [X] | [Support/Resistance] |
+   | 61.8% | [X] | [Support/Resistance] |
+   | 100% | [X] | Extension target |
+   | 161.8% | [X] | Extension target |
+   
+   - Fibonacci Cluster: [Vùng giá hội tụ nhiều mức]
+
+d. **Alternate Wave Count**
+   | Kịch bản | Xác suất | Invalidation |
+   |----------|----------|--------------|
+   | Primary: [Mô tả] | [X]% | Break [Giá] |
+   | Alternate: [Mô tả] | [X]% | Break [Giá] |
+
+e. **Wave Invalidation Rules**
+   | Sóng hiện tại | Invalidation nếu | Kịch bản thay thế |
+   |---------------|------------------|-------------------|
+   | Wave 2 | Break đáy Wave 1 | Không phải impulse |
+   | Wave 4 | Vào vùng Wave 1 top | Có thể Diagonal |
+   | Wave 5 | Không vượt đỉnh W3 | Truncation (rare) |
+   | Wave B | Vượt đỉnh Impulse | Running Flat |
+
+f. **Kết luận**
+   - Đang ở: **[IMPULSE / CORRECTION]**
+   - Dư địa còn lại: [Mô tả target]
+   - Entry tối ưu: [Cuối W2 / Cuối W4 / Cuối WC]
+
+**LƯU Ý JSON (method="elliott"):**
+- `phase`: "Wave 1/2/3/4/5 Impulse", "Wave A/B/C Correction", "Extended Wave 3", "Diagonal"
+- `next_event`: "Wave X completion at Y", "Correction target Z", "Extension to 161.8%"
+- `key_levels`: Fibonacci retracement/extension levels
+{% endblock core_methodology_analysis %}

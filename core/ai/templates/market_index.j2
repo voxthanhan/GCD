@@ -1,0 +1,89 @@
+{# Market Index template - Phân tích chỉ số thị trường (VN-Index, HNX-Index, VN30) #}
+{# Template này KHÔNG kế thừa analysis_requirements từ base vì chỉ số cần form khác #}
+{% extends "base.j2" %}
+
+{% block methodology_rules %}
+=== III. PHƯƠNG PHÁP PHÂN TÍCH CHỈ SỐ THỊ TRƯỜNG ===
+Phân tích chỉ số thị trường (VN-Index, HNX-Index, VN30) cần tập trung vào:
+
+**1. Market Breadth (Độ rộng thị trường)**
+- Advance/Decline Ratio: Số cổ phiếu tăng/giảm
+- Advance/Decline Volume: Khối lượng tăng/giảm
+- New Highs/New Lows
+- Phần trăm cổ phiếu trên MA20, MA50, MA200
+
+**2. Money Flow (Dòng tiền)**
+- Khối ngoại: Mua/Bán ròng
+- Tự doanh: Xu hướng giao dịch
+- Dòng tiền vào các nhóm ngành
+- Thanh khoản so với trung bình
+
+**3. Sector Rotation (Luân chuyển ngành)**
+- Ngành dẫn dắt hiện tại
+- Ngành đang suy yếu
+- Dấu hiệu rotation sang defensive/cyclical
+
+**4. Intermarket Analysis**
+- Tương quan với USD/VND
+- Tương quan với giá hàng hóa
+- Tác động từ thị trường quốc tế (SP500, Dow, Nasdaq)
+
+**5. VN-Index Technical**
+- Trend Structure: HH-HL / LH-LL
+- Key Support/Resistance levels
+- Volume Profile: POC, VAH, VAL
+- Moving Averages: MA20, MA50, MA200
+
+**6. Sentiment Indicators**
+- VIX (nếu có dữ liệu tương đương)
+- Put/Call Ratio (nếu có)
+- Margin debt levels
+- Retail vs Institutional flows
+{% endblock methodology_rules %}
+
+{% block analysis_requirements %}
+=== YÊU CẦU PHÂN TÍCH CHỈ SỐ THỊ TRƯỜNG ===
+**LƯU Ý: Đây là CHỈ SỐ THỊ TRƯỜNG ({{ symbol }}), không phải mã cổ phiếu riêng lẻ.**
+
+I. **Tổng quan thị trường**
+   - Điểm số và % thay đổi hôm nay
+   - So sánh với phiên trước, tuần trước, tháng trước
+   - Vị trí so với đỉnh/đáy năm
+
+II. **Market Breadth (Độ rộng)**
+   - Số cổ phiếu tăng/giảm/đứng giá
+   - Thanh khoản: So với MA20 thanh khoản
+   - Độ lan tỏa: Chỉ số tăng nhờ cục bộ hay lan tỏa?
+
+III. **Dòng tiền & Nhà đầu tư**
+   - Khối ngoại: Mua/bán ròng bao nhiêu?
+   - Tự doanh: Xu hướng
+   - Top cổ phiếu đóng góp tăng/giảm điểm
+
+IV. **Phân tích kỹ thuật VN-Index**
+   - Xu hướng: Uptrend / Downtrend / Sideway
+   - Vùng hỗ trợ/kháng cự quan trọng
+   - Volume Profile và POC
+   - Các chỉ báo: RSI, MACD
+
+V. **Sector Analysis (Phân tích ngành)**
+   - Ngành mạnh nhất hôm nay
+   - Ngành yếu nhất hôm nay
+   - Dấu hiệu rotation
+
+VI. **Kịch bản & Khuyến nghị**
+   - Kịch bản tích cực: Điều kiện và mục tiêu
+   - Kịch bản tiêu cực: Điều kiện và mức giảm
+   - Khuyến nghị: Tỷ trọng cổ phiếu phù hợp
+
+VII. **Các yếu tố cần theo dõi**
+   - Tin tức vĩ mô quan trọng
+   - Sự kiện thị trường sắp tới
+   - Tín hiệu cảnh báo sớm
+
+=== LƯU Ý ===
+- KHÔNG áp dụng các Setup giao dịch cổ phiếu
+- Tập trung vào phân tích tổng thể thị trường
+- Đưa ra khuyến nghị về tỷ trọng danh mục, không phải điểm mua/bán cụ thể
+- Kết hợp tin tức từ Google Search
+{% endblock analysis_requirements %}

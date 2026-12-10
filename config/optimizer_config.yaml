@@ -1,0 +1,1237 @@
+# Weight Optimizer Configuration v2.3
+# Settings for Optuna-based weight optimization with CPCV
+# All search space bounds, metric weights, and CV params
+#
+# v2.0 CHANGES (Phase-Specific Optimization):
+#   - Split old Phase A (42 params) into Phase 1 (20) + Phase 2 (22)
+#   - Old Phase B → Phase 3 (16 params, kept)
+#   - Old Phase C → Phase 4 (40 params, kept)
+#   - Old Phase D (8 params) → Phase 5 (12 params, expanded for cross-layer)
+#   - Added phase-specific startup trials
+#   - Improved metric weight overrides
+#
+# v2.1 CHANGES (Phase 4 Split for TPE Efficiency):
+#   - Split Phase 4 (40 params) into Phase 4 (20) + Phase 5 (20)
+#   - Phase 4: Core Signal — temperature, logit weights, normalization,
+#              stage adjustments, signal thresholds
+#   - Phase 5: Signal Refinement — outlier dampening, factor agreement,
+#              hysteresis, adaptive temp, multi-timeframe, stage2 sub,
+#              volatility damping
+#   - Old Phase 5 (Cross-Layer) → Phase 6 (5 params, PR↔Signal coupling only)
+#   - All phases now ≤ 25 dims → TPE can exploit effectively
+#
+# v2.2 CHANGES (Context Rules Coverage + Phase 7):
+#   - New Phase 6: Context Rules Fine-Tuning (13 params)
+#     D7 RS Momentum Confluence, D8 Volume Dry-Up, D9 RSI Extreme+Entry,
+#     D10 Distribution Stall, AA Signal-Age Fatigue, Logit Guard
+#   - Old Phase 6 (PR↔Signal Coupling) → Phase 7 (5 params, unchanged)
+#   - Full pipeline: Phase 1→2→3→4→5→6→7
+#
+# v2.3 CHANGES (Structural Context Coverage + Phase 8):
+#   - Phase 5: +1 param (base_bias.dead_zone) → 28 dims
+#   - Phase 6: +5 params (D7 slope thresholds + divergence/recovery,
+#              D8 neut_push) → 18 dims
+#   - New Phase 8: Structural Context Tuning (21 params)
+#     Positional Awareness (6), Risk-Reward Gate (4),
+#     Fibonacci Context (11 — golden zone, deep retrace, extension, breakdown)
+#   - Full pipeline: Phase 1→2→3→4→5→6→7→8
+
+version: "2.3"
+
+# =============================================================================
+# STUDY SETTINGS
+# =============================================================================
+study:
+  name: "screener_weight_optimizer"
+  storage: "sqlite:///optimizer/optuna_studies.db"
+  direction: "maximize"          # Maximize composite metric
+  n_startup_trials: 30           # Default startup trials (phase overrides below)
+  timeout_hours: 4.0             # Max wall-clock time per phase
+  
+  # Sampler settings (TPE = Tree-structured Parzen Estimator)
+  sampler:
+    type: "TPE"                  # TPE, CmaEs, or Random
+    n_ei_candidates: 24          # Number of EI candidates for TPE
+    seed: 42
+  
+  # Phase-specific startup trial overrides
+  # Rule of thumb: ~1.2-1.5 × dim for TPE warm-up
+  phase_startup_overrides:
+    phase_1: 25                  # 20 dims → 25 startup
+    phase_2: 30                  # 22 dims → 30 startup
+    phase_3: 25                  # 20 dims → 25 startup
+    phase_4: 25                  # 20 dims → 25 startup
+    phase_5: 36                  # 28 dims → 36 startup
+    phase_6: 24                  # 18 dims → 24 startup
+    phase_7: 8                   # 5 dims → 8 startup
+    phase_8: 28                  # 21 dims → 28 startup
+
+# =============================================================================
+# FORWARD RETURN SETTINGS
+# =============================================================================
+forward_returns:
+  horizons: [5, 10, 20]
+  primary_horizon: 10            # Primary horizon for optimization
+  
+# =============================================================================
+# CPCV SETTINGS
+# =============================================================================
+cpcv:
+  n_groups: 5
+  n_test_groups: 2
+  purge_days: 5
+  embargo_days: 3
+  min_train_days: 60
+
+# =============================================================================
+# METRIC WEIGHTS (composite objective)
+# =============================================================================
+metrics:
+  primary: "composite"
+  # Default weights — IC and long-short spread are essential for ensuring
+  # score ranking predicts returns.  Without them, composite can be inflated
+  # by max_drawdown_penalty (natural floor 0.50) while IC is negative.
+  #
+  # v2.1: Rebalanced IC+LS from 20% → 40% to force optimizer to prioritize
+  # predictive ranking quality. Reduced max_drawdown_penalty from 10% → 5%.
+  weights:
+    sharpe_ratio: 0.20
+    hit_rate: 0.20
+    top_quintile_return: 0.15
+    max_drawdown_penalty: 0.05
+    information_coefficient: 0.20
+    long_short_spread: 0.20
+  
+  # Phase-specific metric weight overrides (merged on top of defaults).
+  # IMPORTANT: Every override should include non-zero IC weight (≥ 0.05)
+  # to prevent the optimizer from finding anti-predictive configs.
+  phase_overrides:
+    phase_1:         # Score Internals → score ranking is the ONLY output
+      sharpe_ratio: 0.15
+      hit_rate: 0.15
+      top_quintile_return: 0.10
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.30
+      long_short_spread: 0.25
+    phase_2:         # Weights + Regime → ranking quality per regime
+      sharpe_ratio: 0.15
+      hit_rate: 0.15
+      top_quintile_return: 0.10
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.30
+      long_short_spread: 0.25
+    phase_3:         # Penalty/Reward → emphasize ranking quality + robustness
+      sharpe_ratio: 0.25
+      hit_rate: 0.15
+      top_quintile_return: 0.10
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.25
+      long_short_spread: 0.20
+    phase_4:         # Core Signal classifier → emphasize signal quality
+      sharpe_ratio: 0.10
+      hit_rate: 0.10
+      top_quintile_return: 0.05
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.10
+      long_short_spread: 0.10
+      signal_precision: 0.25
+      signal_confidence_calibration: 0.25
+    phase_5:         # Signal Refinement → emphasize signal quality + calibration
+      sharpe_ratio: 0.10
+      hit_rate: 0.10
+      top_quintile_return: 0.05
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.10
+      long_short_spread: 0.10
+      signal_precision: 0.25
+      signal_confidence_calibration: 0.25
+    phase_6:         # Context Rules Fine-Tuning → context-conditioned signal quality
+      sharpe_ratio: 0.10
+      hit_rate: 0.10
+      top_quintile_return: 0.05
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.10
+      long_short_spread: 0.10
+      signal_precision: 0.25
+      signal_confidence_calibration: 0.25
+    phase_7:         # Cross-layer joint → signal-sensitive (pr_delta affects probs)
+      sharpe_ratio: 0.10
+      hit_rate: 0.10
+      top_quintile_return: 0.05
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.20
+      long_short_spread: 0.15
+      signal_precision: 0.20
+      signal_confidence_calibration: 0.15
+    phase_8:         # Structural Context → positional + fibonacci + R/R awareness
+      sharpe_ratio: 0.10
+      hit_rate: 0.10
+      top_quintile_return: 0.05
+      max_drawdown_penalty: 0.05
+      information_coefficient: 0.10
+      long_short_spread: 0.10
+      signal_precision: 0.25
+      signal_confidence_calibration: 0.25
+  
+  # Portfolio construction for metrics
+  top_quintile_pct: 0.20
+  bottom_quintile_pct: 0.20
+
+# =============================================================================
+# DATA SETTINGS
+# =============================================================================
+data:
+  min_history_days: 60           # Minimum days of history per stock
+  universe_filter: "all"         # "all", "vn30", or sector name
+  date_range:
+    lookback_days: 1000           # How far back to load data
+
+# =============================================================================
+# SEARCH SPACE DEFINITIONS
+# Each param: {type: float|int|categorical, low, high, step?, log?, choices?}
+# Dot-notation maps to YAML config path: "screener.default_weights.trend"
+#
+# Phase dependency chain:
+#   Phase 1 (Score Internals)        → standalone
+#   Phase 2 (Weights + Regime)       → requires Phase 1
+#   Phase 3 (Penalty/Reward)         → requires Phase 1 + 2
+#   Phase 4 (Core Signal)            → requires Phase 1 + 2 + 3
+#   Phase 5 (Signal Refinement)      → requires Phase 1 + 2 + 3 + 4
+#   Phase 6 (Context Rules Tuning)   → requires Phase 1 + 2 + 3 + 4 + 5
+#   Phase 7 (PR↔Signal Coupling)     → requires Phase 1 + 2 + 3 + 4 + 5 + 6
+#   Phase 8 (Structural Context)     → requires Phase 1 + 2 + 3 + 4 + 5 + 6 + 7
+# =============================================================================
+search_space:
+  # =========================================================================
+  # PHASE 1: Score Function Internals
+  #
+  # Purpose: Calibrate how individual factor scores respond to raw indicators.
+  # This is the "foundation" — changes here affect all downstream scoring.
+  # 20 sampled params + 4 derived = 24 effective dims.
+  # =========================================================================
+  phase_1:
+    # --- Score function sub-weights: Trend ---
+    score_functions.trend.weights.position:
+      type: float
+      low: 0.15
+      high: 0.35
+      step: 0.05
+    score_functions.trend.weights.crossover:
+      type: float
+      low: 0.10
+      high: 0.25
+      step: 0.05
+    score_functions.trend.weights.distance:
+      type: float
+      low: 0.15
+      high: 0.30
+      step: 0.05
+    # strength = 1.0 - position - crossover - distance (derived)
+    
+    # --- Score function sub-weights: Momentum ---
+    # Max sum: 0.35+0.35+0.20 = 0.90 → derived divergence ≥ 0.10 ✓
+    # Min sum: 0.25+0.20+0.08 = 0.53 → derived divergence ≤ 0.47 ✓
+    # All YAML defaults (osc=0.35, macd=0.35, rsi=0.15) within bounds.
+    score_functions.momentum.weights.oscillator:
+      type: float
+      low: 0.25
+      high: 0.35
+      step: 0.05
+    score_functions.momentum.weights.macd:
+      type: float
+      low: 0.20
+      high: 0.35
+      step: 0.05
+    score_functions.momentum.weights.rsi_momentum:
+      type: float
+      low: 0.08
+      high: 0.20
+      step: 0.02
+    # divergence = 1.0 - oscillator - macd - rsi_momentum (derived)
+    
+    # --- Score function sub-weights: Leadership ---
+    # Max sum: 0.40+0.35+0.20 = 0.95 → derived industry ≥ 0.05 ✓
+    score_functions.leadership.weights.rs_ibd:
+      type: float
+      low: 0.25
+      high: 0.40
+      step: 0.05
+    score_functions.leadership.weights.mansfield:
+      type: float
+      low: 0.20
+      high: 0.35
+      step: 0.05
+    score_functions.leadership.weights.momentum:
+      type: float
+      low: 0.05
+      high: 0.20
+      step: 0.05
+    # industry = 1.0 - rs_ibd - mansfield - momentum (derived)
+    
+    # --- Score function sub-weights: Momentum Decay ---
+    # Max sum: 0.35+0.30+0.30 = 0.95 → derived structure_slope ≥ 0.05 ✓
+    score_functions.momentum_decay.weights.rsi_velocity:
+      type: float
+      low: 0.15
+      high: 0.35
+      step: 0.05
+    score_functions.momentum_decay.weights.mfi_velocity:
+      type: float
+      low: 0.15
+      high: 0.30
+      step: 0.05
+    score_functions.momentum_decay.weights.macd_accel:
+      type: float
+      low: 0.15
+      high: 0.30
+      step: 0.05
+    # structure_slope = 1.0 - rsi_velocity - mfi_velocity - macd_accel (derived)
+    
+    # --- Score function params: Volume ---
+    # Volume has no sub-weight system (unlike trend/momentum),
+    # so we tune individual scaling parameters instead.
+    score_functions.volume.alignment_steepness:
+      type: float
+      low: 0.1
+      high: 0.6
+      step: 0.1
+    score_functions.volume.churning.vol_threshold:
+      type: float
+      low: 1.3
+      high: 2.5
+      step: 0.2
+    score_functions.volume.churning.distribution_base_penalty:
+      type: float
+      low: -25
+      high: -8
+    score_functions.volume.clv.steepness:
+      type: float
+      low: 1.0
+      high: 4.0
+      step: 0.5
+    score_functions.volume.sweep_impact:
+      type: float
+      low: 8
+      high: 25
+    
+    # --- Score function params: Volatility ---
+    score_functions.volatility.atr_optimal:
+      type: float
+      low: 1.5
+      high: 4.0
+      step: 0.25
+    score_functions.volatility.atr_sigma:
+      type: float
+      low: 0.8
+      high: 2.3
+      step: 0.25
+    score_functions.volatility.atr_peak:
+      type: float
+      low: 15
+      high: 35
+    score_functions.volatility.high_vol_penalty:
+      type: float
+      low: 15
+      high: 35
+    score_functions.volatility.low_vol_penalty:
+      type: float
+      low: 8
+      high: 25
+  
+  # =========================================================================
+  # PHASE 2: Weight Allocation + Regime Detection
+  #
+  # Purpose: With factor scores calibrated (Phase 1), find optimal weight
+  # allocation per regime and tune regime boundaries.
+  # Regime thresholds must be tuned WITH weights because they decide
+  # WHEN each adaptive weight set is used.
+  # 19 sampled params + 5 derived = 24 effective dims + 3 regime = 22 total.
+  # =========================================================================
+  phase_2:
+    # --- Screener default factor weights (constraint: sum=1.0) ---
+    # Max sum: 0.35+0.35+0.25 = 0.95 → derived volatility ≥ 0.05 ✓
+    # Min sum: 0.20+0.20+0.15 = 0.55 → derived volatility ≤ 0.45 ✓
+    screener.default_weights.trend:
+      type: float
+      low: 0.20
+      high: 0.35
+      step: 0.05
+    screener.default_weights.momentum:
+      type: float
+      low: 0.20
+      high: 0.35
+      step: 0.05
+    screener.default_weights.volume:
+      type: float
+      low: 0.15
+      high: 0.25
+      step: 0.05
+    # volatility = 1.0 - trend - momentum - volume (derived)
+    
+    # --- Screener adaptive weights: strong_uptrend ---
+    # Max sum: 0.40+0.30+0.25 = 0.95 → derived volatility ≥ 0.05 ✓
+    screener.adaptive_weights.strong_uptrend.trend:
+      type: float
+      low: 0.25
+      high: 0.40
+      step: 0.05
+    screener.adaptive_weights.strong_uptrend.momentum:
+      type: float
+      low: 0.20
+      high: 0.30
+      step: 0.05
+    screener.adaptive_weights.strong_uptrend.volume:
+      type: float
+      low: 0.10
+      high: 0.25
+      step: 0.05
+    
+    # --- Screener adaptive weights: strong_downtrend ---
+    # Max sum: 0.35+0.30+0.30 = 0.95 → derived volatility ≥ 0.05 ✓
+    screener.adaptive_weights.strong_downtrend.trend:
+      type: float
+      low: 0.15
+      high: 0.35
+      step: 0.05
+    screener.adaptive_weights.strong_downtrend.momentum:
+      type: float
+      low: 0.10
+      high: 0.30
+      step: 0.05
+    screener.adaptive_weights.strong_downtrend.volume:
+      type: float
+      low: 0.20
+      high: 0.30
+      step: 0.05
+    
+    # --- Screener adaptive weights: sideway ---
+    # Max sum: 0.30+0.30+0.35 = 0.95 → derived volatility ≥ 0.05 ✓
+    screener.adaptive_weights.sideway.trend:
+      type: float
+      low: 0.10
+      high: 0.30
+      step: 0.05
+    screener.adaptive_weights.sideway.momentum:
+      type: float
+      low: 0.10
+      high: 0.30
+      step: 0.05
+    screener.adaptive_weights.sideway.volume:
+      type: float
+      low: 0.20
+      high: 0.35
+      step: 0.05
+    
+    # --- Screener adaptive weights: high_volatility ---
+    # Max sum: 0.35+0.30+0.30 = 0.95 → derived volatility ≥ 0.05 ✓
+    screener.adaptive_weights.high_volatility.trend:
+      type: float
+      low: 0.20
+      high: 0.35
+      step: 0.05
+    screener.adaptive_weights.high_volatility.momentum:
+      type: float
+      low: 0.20
+      high: 0.30
+      step: 0.05
+    screener.adaptive_weights.high_volatility.volume:
+      type: float
+      low: 0.15
+      high: 0.30
+      step: 0.05
+    
+    # --- Screener post-score factors ---
+    screener.post_score.momentum_decay_factor:
+      type: float
+      low: 0.04
+      high: 0.20
+      step: 0.02
+    screener.post_score.candlestick_factor:
+      type: float
+      low: 0.02
+      high: 0.24
+      step: 0.02
+    
+    # --- Regime detection thresholds ---
+    # These determine WHEN each adaptive weight set is activated,
+    # so they must be tuned together with the weights above.
+    screener.regime.adx_strong_threshold:
+      type: int
+      low: 20
+      high: 35
+    screener.regime.adx_sideway_threshold:
+      type: int
+      low: 15
+      high: 25
+    screener.regime.atr_high_vol_threshold:
+      type: float
+      low: 2.5
+      high: 6.0
+      step: 0.5
+  
+  # =========================================================================
+  # PHASE 3: Penalty/Reward thresholds and multipliers
+  #
+  # Purpose: Tune post-score adjustments that penalize/reward based on
+  # market structure, leadership, entry quality, etc.
+  # 20 params (16 from old Phase B + 4 new P1 params).
+  # =========================================================================
+  phase_3:
+    # --- Extension adjustment ---
+    penalty_reward.extension.upside.z_threshold:
+      type: float
+      low: 1.0
+      high: 2.5
+      step: 0.25
+    penalty_reward.extension.upside.max_penalty:
+      type: float
+      low: 15
+      high: 40
+    penalty_reward.extension.downside.max_bonus:
+      type: float
+      low: 5
+      high: 20
+    
+    # --- RS penalty reduction ---
+    penalty_reward.rs_penalty_reduction.super_leader.penalty_factor:
+      type: float
+      low: 0.1
+      high: 0.4
+      step: 0.05
+    penalty_reward.rs_penalty_reduction.leader.penalty_factor:
+      type: float
+      low: 0.3
+      high: 0.7
+      step: 0.05
+    penalty_reward.rs_penalty_reduction.laggard_factor:
+      type: float
+      low: 1.0
+      high: 1.5
+      step: 0.1
+    
+    # --- Industry adjustment ---
+    penalty_reward.industry.aligned.multiplier_max:
+      type: float
+      low: 1.05
+      high: 1.25
+      step: 0.05
+    penalty_reward.industry.veto.penalty:
+      type: float
+      low: 5
+      high: 20
+    
+    # --- Leadership multiplier ---
+    penalty_reward.leadership.leadership_bonus.max_multiplier:
+      type: float
+      low: 0.10
+      high: 0.35
+      step: 0.05
+    penalty_reward.leadership.breakout_bonus.max_multiplier:
+      type: float
+      low: 0.05
+      high: 0.20
+      step: 0.05
+    
+    # --- Entry quality adjustment ---
+    penalty_reward.entry.good_zone.max_bonus:
+      type: float
+      low: 4
+      high: 15
+    penalty_reward.entry.poor_zone.max_penalty:
+      type: float
+      low: 5
+      high: 20
+    penalty_reward.entry.pullback.max_bonus:
+      type: float
+      low: 5
+      high: 18
+    
+    # --- Smart logic ---
+    penalty_reward.smart_logic.momentum_preservation.threshold:
+      type: int
+      low: 55
+      high: 75
+    penalty_reward.smart_logic.momentum_preservation.factor:
+      type: float
+      low: 0.5
+      high: 0.9
+      step: 0.1
+    penalty_reward.smart_logic.tightness_breakout.max_reduction:
+      type: float
+      low: 0.3
+      high: 0.7
+      step: 0.1
+    
+    # --- NEW: Extension downside (asymmetric coverage with upside) ---
+    penalty_reward.extension.downside.z_threshold:
+      type: float
+      low: -2.5
+      high: -1.0
+      step: 0.25
+    # --- NEW: Volatility extension sensitivity ---
+    penalty_reward.smart_logic.volatility_extension.sensitivity:
+      type: float
+      low: 0.05
+      high: 0.30
+      step: 0.05
+    # --- NEW: Entry combined cap ---
+    penalty_reward.entry.combined_cap:
+      type: int
+      low: 8
+      high: 20
+    # --- NEW: Leader industry protection factor ---
+    penalty_reward.smart_logic.leader_industry_protection.leader_factor:
+      type: float
+      low: 0.3
+      high: 0.8
+      step: 0.1
+  
+  # =========================================================================
+  # PHASE 4: Core Signal — temperature, logit weights, normalization,
+  #           stage adjustments, signal thresholds
+  #
+  # Purpose: Calibrate the fundamental signal classification behavior.
+  # These params define HOW scores map to signal probabilities.
+  # 20 params (split from old Phase 4's 40 params for TPE efficiency).
+  #
+  # v2.1: Split from 40-param Phase 4. Core params kept here;
+  #        refinement/conditional modifiers moved to Phase 5.
+  # =========================================================================
+  phase_4:
+    # --- Softmax temperature (controls sharpness of probability distribution) ---
+    signal_classifier.temperature:
+      type: float
+      low: 5.0
+      high: 16.0
+      step: 1.0
+    
+    # --- Logit weights (each is [bullish, neutral, bearish]) ---
+    # We tune the bullish weight; bearish = -bullish; neutral stays small
+    # v8.0: total_bull removed — total_score was a composite of sub-scores,
+    # causing double-counting. Its budget redistributed to existing factors.
+    signal_classifier.weights.trend_bull:
+      type: float
+      low: 0.15
+      high: 0.40
+      step: 0.05
+    signal_classifier.weights.momentum_bull:
+      type: float
+      low: 0.10
+      high: 0.35
+      step: 0.05
+    signal_classifier.weights.volume_bull:
+      type: float
+      low: 0.05
+      high: 0.20
+      step: 0.05
+    signal_classifier.weights.rs_ibd_bull:
+      type: float
+      low: 0.05
+      high: 0.25
+      step: 0.05
+    signal_classifier.weights.momentum_decay_bull:
+      type: float
+      low: 0.05
+      high: 0.25
+      step: 0.05
+    signal_classifier.weights.entry_zone_bull:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+    signal_classifier.weights.volatility_bull:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+    signal_classifier.weights.candlestick_bull:
+      type: float
+      low: 0.03
+      high: 0.21
+      step: 0.02
+    signal_classifier.weights.mansfield_rs_bull:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+    signal_classifier.weights.mansfield_slope_bull:
+      type: float
+      low: 0.02
+      high: 0.10
+      step: 0.02
+    
+    # --- Normalization scales ---
+    signal_classifier.normalization.mansfield_rs_scale:
+      type: float
+      low: 8.0
+      high: 25.0
+      step: 1.0
+    signal_classifier.normalization.mansfield_slope_scale:
+      type: float
+      low: 0.4
+      high: 1.5
+      step: 0.1
+    
+    # --- Stage adjustments ---
+    signal_classifier.stage_adjustments.1.bullish:
+      type: float
+      low: 0.05
+      high: 0.30
+      step: 0.05
+    signal_classifier.stage_adjustments.3.bullish:
+      type: float
+      low: -0.50
+      high: -0.10
+      step: 0.05
+    signal_classifier.stage_adjustments.4.bearish:
+      type: float
+      low: 0.10
+      high: 0.50
+      step: 0.05
+    
+    # --- Signal thresholds ---
+    signal_classifier.signal_thresholds.strong.p_min:
+      type: float
+      low: 0.60
+      high: 0.80
+      step: 0.05
+    signal_classifier.signal_thresholds.moderate.p_min:
+      type: float
+      low: 0.45
+      high: 0.65
+      step: 0.05
+    signal_classifier.signal_thresholds.weak.p_min:
+      type: float
+      low: 0.35
+      high: 0.50
+      step: 0.05
+  
+  # =========================================================================
+  # PHASE 5: Signal Refinement — outlier dampening, factor agreement,
+  #           hysteresis, adaptive temperature, multi-timeframe,
+  #           stage2 sub-classification, volatility damping,
+  #           context adjustments (price extension, structure-volume),
+  #           base_bias activation tuning
+  #
+  # Purpose: Tune conditional modifiers that refine signal behavior
+  # under specific market conditions. With core signal calibrated
+  # (Phase 4), these params fine-tune edge-case handling.
+  # 28 params (v2.3: +1 base_bias.dead_zone for activation sensitivity).
+  #
+  # v2.1: New phase — refinement params extracted from old Phase 4.
+  # v2.3: Added base_bias.dead_zone — interacts with bias_strength/damping_ratio.
+  # =========================================================================
+  phase_5:
+    # --- v3.0 Upgrade J: Outlier Dampening ---
+    signal_classifier.outlier_dampening.deviation_threshold:
+      type: float
+      low: 15.0
+      high: 40.0
+      step: 5.0
+    signal_classifier.outlier_dampening.dampening_factor:
+      type: float
+      low: 0.1
+      high: 0.5
+      step: 0.05
+    
+    # --- v3.0 Upgrade H: Factor Agreement ---
+    signal_classifier.factor_agreement.low_agreement_threshold:
+      type: float
+      low: 0.30
+      high: 0.65
+      step: 0.05
+    signal_classifier.factor_agreement.directional_dead_zone:
+      type: float
+      low: 3.0
+      high: 10.0
+      step: 1.0
+    
+    # --- v3.0 Upgrade K: Enhanced Hysteresis ---
+    signal_classifier.hysteresis.age_factor_rate:
+      type: float
+      low: 0.05
+      high: 0.25
+      step: 0.05
+    signal_classifier.hysteresis.age_factor_max:
+      type: float
+      low: 1.5
+      high: 3.0
+      step: 0.5
+    signal_classifier.hysteresis.whipsaw_penalty:
+      type: float
+      low: 0.1
+      high: 0.5
+      step: 0.05
+    
+    # --- v3.0 Upgrade M: Adaptive Temperature thresholds ---
+    signal_classifier.adaptive_temperature.high_variance_threshold:
+      type: float
+      low: 150
+      high: 350
+      step: 50
+    signal_classifier.adaptive_temperature.low_variance_threshold:
+      type: float
+      low: 30
+      high: 80
+      step: 10
+    
+    # --- v3.0 Upgrade G: Multi-Timeframe ---
+    signal_classifier.multi_timeframe.divergence_threshold:
+      type: float
+      low: 8.0
+      high: 20.0
+      step: 2.0
+    signal_classifier.multi_timeframe.divergence_boost:
+      type: float
+      low: 0.05
+      high: 0.25
+      step: 0.05
+    
+    # --- v3.0 Upgrade N: Stage 2 Sub-Classification ---
+    signal_classifier.stage2_sub.accel_threshold:
+      type: int
+      low: 55
+      high: 75
+    signal_classifier.stage2_sub.decel_threshold:
+      type: int
+      low: 25
+      high: 45
+    signal_classifier.stage2_sub.accel_bull_push:
+      type: float
+      low: 0.02
+      high: 0.10
+      step: 0.02
+    signal_classifier.stage2_sub.decel_bull_reduce:
+      type: float
+      low: -0.15
+      high: -0.03
+      step: 0.02
+
+    # --- v3.2 Upgrade O: Volatility Damping ---
+    signal_classifier.volatility_damping.vol_threshold:
+      type: float
+      low: 30.0
+      high: 50.0
+      step: 5.0
+    signal_classifier.volatility_damping.knee_point:
+      type: float
+      low: 8.0
+      high: 25.0
+      step: 1.0
+    signal_classifier.volatility_damping.bull_damping:
+      type: float
+      low: 0.10
+      high: 0.35
+      step: 0.05
+    signal_classifier.volatility_damping.neutral_push:
+      type: float
+      low: 0.05
+      high: 0.25
+      step: 0.05
+    signal_classifier.volatility_damping.bear_push:
+      type: float
+      low: 0.05
+      high: 0.20
+      step: 0.05
+
+    # --- v3.0 Upgrade D4: Price Extension FOMO Warning ---
+    signal_classifier.context.price_extension_warning.z_threshold:
+      type: float
+      low: 1.5
+      high: 3.0
+      step: 0.25
+    signal_classifier.context.price_extension_warning.bullish_reduce:
+      type: float
+      low: -0.20
+      high: -0.05
+      step: 0.03
+    signal_classifier.context.price_extension_warning.neutral_push:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+
+    # --- v3.0 Upgrade D5: Structure-Volume Confluence ---
+    signal_classifier.context.structure_volume_confluence.bullish_push:
+      type: float
+      low: 0.05
+      high: 0.20
+      step: 0.03
+    signal_classifier.context.structure_volume_confluence.bearish_reduce:
+      type: float
+      low: -0.12
+      high: -0.02
+      step: 0.02
+
+    # --- v9.0: Structural Anchor — Base_Bias from total_score ---
+    # bias_strength: max logit shift magnitude when total_score is extreme
+    signal_classifier.base_bias.bias_strength:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+    # damping_ratio: how much opposite-direction logit is dampened (0=none, 1=symmetric)
+    signal_classifier.base_bias.damping_ratio:
+      type: float
+      low: 0.2
+      high: 0.8
+      step: 0.1
+    # dead_zone: |deviation from 50| below this → bias ≈ 0 (noise suppression)
+    # Controls WHEN base_bias activates — interacts with bias_strength.
+    # v2.3: Added — without tuning, optimizer can only control magnitude, not sensitivity.
+    signal_classifier.base_bias.dead_zone:
+      type: float
+      low: 8.0
+      high: 25.0
+      step: 1.0
+
+  # =========================================================================
+  # PHASE 6: Context Rules Fine-Tuning
+  #
+  # Purpose: Tune conditional context rules and signal quality guards
+  # that were added in signal_classifier v5.5/v6.0 but not yet covered
+  # by any optimizer phase. With core signal + refinement calibrated
+  # (Phase 4 + 5), these params fine-tune context-specific behavior.
+  # 18 params (D7 full 4-quadrant + D8 complete + D9 + D10 + AA + logit guard).
+  #
+  # v2.2: New phase — covers signal_classifier features added in v5.5/v6.0.
+  # v2.3: +5 params — D7 slope thresholds + divergence/recovery pushes,
+  #        D8 neut_push (completes push/reduce pair).
+  # =========================================================================
+  phase_6:
+    # --- v5.5 Upgrade Y: D7 RS Momentum Confluence ---
+    # When RS level and RS slope agree → signal confirmation
+    # When they diverge → warning (RS strength but decaying)
+    signal_classifier.context.rs_momentum_confluence.rs_high:
+      type: float
+      low: 55.0
+      high: 70.0
+      step: 5.0
+    signal_classifier.context.rs_momentum_confluence.rs_low:
+      type: float
+      low: 30.0
+      high: 45.0
+      step: 5.0
+    signal_classifier.context.rs_momentum_confluence.confluence_bull_push:
+      type: float
+      low: 0.02
+      high: 0.12
+      step: 0.02
+    signal_classifier.context.rs_momentum_confluence.confluence_bear_push:
+      type: float
+      low: 0.02
+      high: 0.12
+      step: 0.02
+    # v2.3: D7 slope thresholds — define the other axis of 4-quadrant decision
+    signal_classifier.context.rs_momentum_confluence.slope_high:
+      type: float
+      low: 50.0
+      high: 70.0
+      step: 5.0
+    signal_classifier.context.rs_momentum_confluence.slope_low:
+      type: float
+      low: 30.0
+      high: 50.0
+      step: 5.0
+    # v2.3: D7 divergence/recovery branch magnitudes
+    signal_classifier.context.rs_momentum_confluence.divergence_neut_push:
+      type: float
+      low: 0.02
+      high: 0.10
+      step: 0.02
+    signal_classifier.context.rs_momentum_confluence.divergence_bull_reduce:
+      type: float
+      low: -0.10
+      high: -0.02
+      step: 0.02
+
+    # --- v5.5 Upgrade Z: D8 Volume Dry-Up Warning ---
+    # Low volume in Stage 2 = distribution risk, reduce bullish conviction
+    signal_classifier.context.volume_dryup_warning.volume_threshold:
+      type: float
+      low: 25.0
+      high: 45.0
+      step: 5.0
+    signal_classifier.context.volume_dryup_warning.bull_reduce:
+      type: float
+      low: -0.10
+      high: -0.02
+      step: 0.02
+    # v2.3: D8 neut_push — completes the push/reduce pair
+    signal_classifier.context.volume_dryup_warning.neut_push:
+      type: float
+      low: 0.02
+      high: 0.10
+      step: 0.02
+
+    # --- v6.0 Upgrade D9: RSI Extreme + Entry Zone Composite ---
+    # RSI >80 + poor entry zone → overextended, dampen bullish
+    signal_classifier.context.rsi_extreme_entry_zone.bull_reduce:
+      type: float
+      low: -0.24
+      high: -0.09
+      step: 0.03
+    signal_classifier.context.rsi_extreme_entry_zone.neut_push:
+      type: float
+      low: 0.04
+      high: 0.14
+      step: 0.02
+
+    # --- v6.0 Upgrade D10: Distribution Stall Pattern ---
+    # Strong trend + momentum stall (35-50) + weak volume = early distribution
+    signal_classifier.context.distribution_stall.bull_reduce:
+      type: float
+      low: -0.15
+      high: -0.03
+      step: 0.02
+    signal_classifier.context.distribution_stall.neut_push:
+      type: float
+      low: 0.02
+      high: 0.12
+      step: 0.02
+
+    # --- v6.0 Upgrade AA: Signal-Age Fatigue ---
+    # Signals held too long face progressive conviction decay
+    signal_classifier.signal_age_fatigue.fatigue_rate:
+      type: float
+      low: 0.01
+      high: 0.05
+      step: 0.01
+    signal_classifier.signal_age_fatigue.max_fatigue:
+      type: float
+      low: 0.05
+      high: 0.25
+      step: 0.05
+
+    # --- v5.5 Upgrade W: Logit Guard ---
+    # Cap total logit swing to prevent softmax saturation
+    signal_classifier.logit_guard.max_spread:
+      type: float
+      low: 3.0
+      high: 7.0
+      step: 0.5
+
+  # =========================================================================
+  # PHASE 7: PR ↔ Signal Classifier Coupling
+  #
+  # Purpose: Tune parameters that control the interface between the
+  # Penalty/Reward engine output and the Signal Classifier's logit space.
+  # NO parameter overlap with any earlier phase — each param is exclusive
+  # to Phase 7 and controls genuine cross-layer coupling behavior.
+  # 5 params (pr_delta distribution + hysteresis base strength).
+  #
+  # v2.0: Created as Phase 5 with 10 params (7 duplicates + 3 unique).
+  # v2.1: Renamed Phase 5 → Phase 6 (Phase 4 split inserted Phase 5).
+  # v2.2: Renamed Phase 6 → Phase 7 (Phase 6 Context Rules inserted).
+  #        Removed 7 duplicated params (3 from Phase 3, 4 from Phase 4)
+  #        to fix TPE correlation blindness. Added bear_share + neut_share
+  #        to complete the pr_delta distribution group.
+  # v2.3: Unchanged — Phase 8 (Structural Context) added after this phase.
+  # =========================================================================
+  phase_7:
+    # --- PR delta propagation: controls how PR engine output maps to signal logits ---
+    # All 4 pr_delta params must be tuned jointly: they collectively determine
+    # how penalty_reward_delta is distributed across bullish/bearish/neutral logits.
+    # sensitivity × delta/50 = pr_shift, then split by bull/bear/neut shares.
+    signal_classifier.pr_delta.sensitivity:
+      type: float
+      low: 0.05
+      high: 0.25
+      step: 0.02
+    signal_classifier.pr_delta.bull_share:
+      type: float
+      low: 0.3
+      high: 0.8
+      step: 0.1
+    # bear_share: fraction of PR delta applied to bearish logit (opposite direction)
+    signal_classifier.pr_delta.bear_share:
+      type: float
+      low: 0.3
+      high: 0.8
+      step: 0.1
+    # neut_share: fraction of PR delta applied to neutral logit (small stabilizer)
+    signal_classifier.pr_delta.neut_share:
+      type: float
+      low: 0.0
+      high: 0.3
+      step: 0.05
+    # --- Hysteresis base strength: signal inertia interacts with pr_delta magnitude ---
+    # When PR delta is large, low strength lets signal change; when PR delta is small,
+    # higher strength prevents whipsaw. Optimal value depends on pr_delta.sensitivity.
+    signal_classifier.hysteresis.strength:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+
+  # =========================================================================
+  # PHASE 8: Structural Context Tuning
+  #
+  # Purpose: Tune signal classifier features that use price position
+  # relative to structural levels — support/resistance zones, risk/reward
+  # ratios, and Fibonacci retracement/extension levels.
+  # These features were added in v7.0 (Positional Awareness, R/R Gate)
+  # and v10.0/v10.1 (Fibonacci Context) but had ZERO optimizer coverage.
+  # 21 params (6 positional + 4 R/R gate + 11 fibonacci).
+  #
+  # v2.3: New phase — covers structural price-level context features.
+  # All params are logit-shift magnitudes or structural thresholds.
+  # =========================================================================
+  phase_8:
+    # --- v7.0: Positional Awareness — price-to-structure proximity ---
+    # Demand zone near support → bullish push (scaled by zone_strength)
+    signal_classifier.positional_awareness.demand_near_support.bull_push:
+      type: float
+      low: 0.02
+      high: 0.12
+      step: 0.02
+    # Supply zone near resistance → bearish push + bullish reduce
+    signal_classifier.positional_awareness.supply_near_resistance.bear_push:
+      type: float
+      low: 0.02
+      high: 0.12
+      step: 0.02
+    signal_classifier.positional_awareness.supply_near_resistance.bull_reduce:
+      type: float
+      low: -0.15
+      high: -0.03
+      step: 0.02
+    # Ceiling trap: near resistance + extended z_poc → bullish dampen
+    signal_classifier.positional_awareness.ceiling_trap.bull_reduce:
+      type: float
+      low: -0.18
+      high: -0.04
+      step: 0.02
+    signal_classifier.positional_awareness.ceiling_trap.neut_push:
+      type: float
+      low: 0.02
+      high: 0.10
+      step: 0.02
+    # VCP near pivot in favorable zone → bullish push (scaled by vcp_confidence)
+    signal_classifier.positional_awareness.vcp_breakout.bull_push_scale:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+
+    # --- v7.0: Risk-Reward Gate — R/R ratio-based signal modulation ---
+    # Favorable R/R (≥ rr_min) → boost bullish conviction
+    signal_classifier.risk_reward_gate.favorable.rr_min:
+      type: float
+      low: 2.0
+      high: 5.0
+      step: 0.5
+    signal_classifier.risk_reward_gate.favorable.bull_boost:
+      type: float
+      low: 0.02
+      high: 0.12
+      step: 0.02
+    # Unfavorable R/R → reduce bullish, push neutral
+    signal_classifier.risk_reward_gate.unfavorable.bull_reduce:
+      type: float
+      low: -0.15
+      high: -0.03
+      step: 0.02
+    signal_classifier.risk_reward_gate.unfavorable.neut_push:
+      type: float
+      low: 0.02
+      high: 0.10
+      step: 0.02
+
+    # --- v10.0: Fibonacci Context — structural price-level awareness ---
+    # Golden Zone (38.2%-61.8% retrace) in Stage 1/2 → bullish support
+    signal_classifier.fibonacci_context.golden_zone.max_bull_push:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+    signal_classifier.fibonacci_context.golden_zone.confluence_scale:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+    signal_classifier.fibonacci_context.golden_zone.bear_damping:
+      type: float
+      low: 0.20
+      high: 0.80
+      step: 0.10
+    # Deep Retrace (61.8%-78.6%) in Stage 3/4 → bearish warning
+    signal_classifier.fibonacci_context.deep_retrace.bear_push:
+      type: float
+      low: 0.02
+      high: 0.12
+      step: 0.02
+    signal_classifier.fibonacci_context.deep_retrace.bull_damping:
+      type: float
+      low: 0.20
+      high: 0.80
+      step: 0.10
+    # Extension (beyond swing range in trend direction) → FOMO caution
+    signal_classifier.fibonacci_context.extension.bull_reduce:
+      type: float
+      low: -0.12
+      high: -0.02
+      step: 0.02
+    signal_classifier.fibonacci_context.extension.neut_push:
+      type: float
+      low: 0.02
+      high: 0.10
+      step: 0.02
+    # v10.1 Breakdown (beyond swing range AGAINST trend) → structural failure
+    # Stronger than extension: uptrend breakdown = heavy bearish penalty
+    signal_classifier.fibonacci_context.breakdown.bear_push:
+      type: float
+      low: 0.05
+      high: 0.20
+      step: 0.03
+    signal_classifier.fibonacci_context.breakdown.bull_reduce:
+      type: float
+      low: -0.18
+      high: -0.04
+      step: 0.02
+    # Downtrend breakdown (price above swing_high) → bullish recovery signal
+    signal_classifier.fibonacci_context.breakdown.recovery_bull_push:
+      type: float
+      low: 0.03
+      high: 0.15
+      step: 0.02
+    signal_classifier.fibonacci_context.breakdown.recovery_bear_reduce:
+      type: float
+      low: -0.12
+      high: -0.02
+      step: 0.02
+
+# =============================================================================
+# WEIGHT CONSTRAINTS
+# Groups of params that must sum to 1.0
+# The last param in each group is derived (= 1.0 - sum of others)
+# =============================================================================
+constraints:
+  sum_to_one:
+    - group: "screener.default_weights"
+      params: ["trend", "momentum", "volume"]
+      derived: "volatility"
+    - group: "screener.adaptive_weights.strong_uptrend"
+      params: ["trend", "momentum", "volume"]
+      derived: "volatility"
+    - group: "screener.adaptive_weights.strong_downtrend"
+      params: ["trend", "momentum", "volume"]
+      derived: "volatility"
+    - group: "screener.adaptive_weights.sideway"
+      params: ["trend", "momentum", "volume"]
+      derived: "volatility"
+    - group: "screener.adaptive_weights.high_volatility"
+      params: ["trend", "momentum", "volume"]
+      derived: "volatility"
+    - group: "score_functions.trend.weights"
+      params: ["position", "crossover", "distance"]
+      derived: "strength"
+    - group: "score_functions.momentum.weights"
+      params: ["oscillator", "macd", "rsi_momentum"]
+      derived: "divergence"
+    - group: "score_functions.leadership.weights"
+      params: ["rs_ibd", "mansfield", "momentum"]
+      derived: "industry"
+    - group: "score_functions.momentum_decay.weights"
+      params: ["rsi_velocity", "mfi_velocity", "macd_accel"]
+      derived: "structure_slope"

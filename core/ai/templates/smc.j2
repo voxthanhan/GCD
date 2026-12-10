@@ -1,0 +1,86 @@
+{# SMC template - Tập trung Smart Money Concepts #}
+{% extends "base.j2" %}
+
+{% block methodology_rules %}
+=== III. PHƯƠNG PHÁP SMART MONEY CONCEPTS (SMC) ===
+Phân tích tập trung vào hành vi Institutional Traders.
+
+**1. Market Structure**
+| Concept | Bullish | Bearish |
+|---------|---------|---------|
+| Swing Points | HH + HL | LH + LL |
+| BOS (Break of Structure) | Phá HH trước | Phá LL trước |
+| CHoCH (Change of Character) | LL → HH | HH → LL |
+
+**2. Order Blocks (OB)**
+- **Bullish OB**: Nến giảm cuối cùng trước rally mạnh
+- **Bearish OB**: Nến tăng cuối cùng trước drop mạnh
+- OB hợp lệ: Chưa được mitigated + Trong Discount Zone
+
+**3. Fair Value Gaps (FVG) / Imbalance**
+- Khoảng trống giữa 3 nến liên tiếp
+- FVG thường được lấp đầy (rebalance)
+- FVG + OB = Confluence mạnh
+
+**4. Liquidity Concepts**
+| Loại | Mô tả | Smart Money Action |
+|------|-------|-------------------|
+| BSL (Buy-side) | Equal highs, SL của sellers | Sweep trước đảo chiều giảm |
+| SSL (Sell-side) | Equal lows, SL của buyers | Sweep trước đảo chiều tăng |
+
+**5. Premium & Discount Zones**
+```
+1.0 ─── Premium Zone (Vùng bán)
+0.79 ── OTE Zone ──┐
+0.62 ──────────────┘ Optimal Trade Entry
+0.5 ─── Equilibrium
+0.0 ─── Discount Zone (Vùng mua)
+```
+{% endblock methodology_rules %}
+
+{# GHI ĐÈ block core_methodology_analysis #}
+{% block core_methodology_analysis %}
+**2. Phân tích Smart Money Concepts**
+
+a. **Market Structure Analysis**
+   - Swing Points: [HH/HL pattern hoặc LH/LL pattern]
+   - BOS gần nhất: [Ngày] tại [Giá]
+   - CHoCH: [Có/Không] - [Mô tả nếu có]
+   - Cấu trúc hiện tại: **[Bullish / Bearish / Range]**
+
+b. **Order Blocks & Entry Points**
+   | OB Type | Vùng giá | Zone | Status |
+   |---------|----------|------|--------|
+   | [Bull/Bear] | [Giá] | [Premium/Discount] | [Fresh/Mitigated] |
+   
+   - FVG chưa filled: [Vùng giá]
+
+c. **Liquidity Analysis**
+   - BSL levels: [Giá] - Equal highs / SL sellers
+   - SSL levels: [Giá] - Equal lows / SL buyers
+   - Liquidity Sweep gần đây: [Có/Không]
+   - Target tiếp theo: [BSL/SSL tại giá X]
+
+d. **Premium/Discount Zone**
+   - Vị trí giá trong range: [X]% ([Premium/Discount/Equilibrium])
+   - OTE Zone: [Giá từ] - [Giá đến]
+   - Entry tối ưu: [Giá cụ thể]
+
+e. **Institutional Order Flow**
+   - Displacement: [Mạnh/Yếu/Không có]
+   - Kết luận: Institutions đang **[MUA / BÁN / ĐỨNG NGOÀI]**
+
+**SMC ENTRY CHECKLIST:**
+☐ Structure: [Bullish/Bearish] confirmed
+☐ OB identified trong [Premium/Discount] Zone
+☐ FVG confluence: [Có/Không]
+☐ Liquidity swept: [Có/Không]
+☐ Entry: OB + FVG + Discount Zone
+☐ Stop: [Dưới/Trên] OB
+☐ Target: [Liquidity level / OB đối diện]
+
+**LƯU Ý JSON (method="smc"):**
+- `phase`: "Bullish Structure", "Bearish Structure", "Range", "CHoCH forming", "BOS confirmed"
+- `next_event`: "Targeting BSL at X", "OB mitigation expected", "FVG fill pending", "Liquidity sweep imminent"
+- `key_levels`: Order Blocks, FVG zones, Liquidity levels
+{% endblock core_methodology_analysis %}

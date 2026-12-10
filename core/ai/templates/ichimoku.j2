@@ -1,0 +1,106 @@
+{# Ichimoku template - Tập trung hệ thống Ichimoku Kinko Hyo #}
+{% extends "base.j2" %}
+
+{% block methodology_rules %}
+=== III. PHƯƠNG PHÁP ICHIMOKU KINKO HYO ===
+Phân tích tập trung hệ thống "One Glance Equilibrium Chart".
+
+**1. Các Thành Phần Ichimoku**
+| Thành phần | Công thức | Ý nghĩa |
+|------------|-----------|---------|
+| Tenkan-sen | (High9 + Low9) / 2 | Tín hiệu ngắn hạn |
+| Kijun-sen | (High26 + Low26) / 2 | Tín hiệu trung hạn |
+| Senkou Span A | (Tenkan + Kijun) / 2 → +26 | Cạnh Kumo nhanh |
+| Senkou Span B | (High52 + Low52) / 2 → +26 | Cạnh Kumo chậm |
+| Chikou Span | Close → -26 | Xác nhận momentum |
+
+**2. Tín Hiệu Cross**
+| TK Cross | Vị trí | Strength |
+|----------|--------|----------|
+| Bullish (TK > KJ) | Trên Kumo | 🟢 STRONG |
+| Bullish (TK > KJ) | Trong Kumo | 🟡 MODERATE |
+| Bullish (TK > KJ) | Dưới Kumo | 🔴 WEAK |
+| Bearish (TK < KJ) | Dưới Kumo | 🟢 STRONG |
+| Bearish (TK < KJ) | Trong Kumo | 🟡 MODERATE |
+| Bearish (TK < KJ) | Trên Kumo | 🔴 WEAK |
+
+**3. Kumo Analysis**
+- **Kumo Xanh** (SSA > SSB): Xu hướng tăng
+- **Kumo Đỏ** (SSA < SSB): Xu hướng giảm
+- **Kumo Dày**: Hỗ trợ/Kháng cự mạnh
+- **Kumo Mỏng**: Dễ breakout
+- **Flat Kumo**: S/R rất mạnh (magnet effect)
+- **Kumo Twist**: Dấu hiệu đảo chiều tiềm năng
+
+**4. Ichimoku Numbers (Time Theory)**
+Các số quan trọng: 9, 17, 26, 33, 42, 65, 76, 129, 172, 200+
+→ Đếm từ đỉnh/đáy để dự đoán thời điểm đảo chiều
+{% endblock methodology_rules %}
+
+{# GHI ĐÈ block core_methodology_analysis #}
+{% block core_methodology_analysis %}
+**2. Phân tích Ichimoku Kinko Hyo**
+
+a. **Vị Trí Giá So Với Ichimoku**
+   | Component | Giá trị | Giá so với | Tín hiệu |
+   |-----------|---------|------------|----------|
+   | Tenkan-sen | [X] | [Trên/Dưới] | [Bull/Bear] |
+   | Kijun-sen | [X] | [Trên/Dưới] | [Bull/Bear] |
+   | Kumo Top | [X] | [Trên/Trong/Dưới] | [Bull/Neutral/Bear] |
+   | Kumo Bottom | [X] | - | - |
+   
+   → Xu hướng Ichimoku: **[BULLISH / BEARISH / NEUTRAL]**
+
+b. **Kumo (Cloud) Analysis**
+   - Màu sắc: **[XANH / ĐỎ]**
+   - Độ dày: [Dày (mạnh) / Mỏng (yếu)]
+   - Future Kumo (26 kỳ tới): [Xanh/Đỏ] → Dự báo [Tăng/Giảm]
+   - Kumo Twist sắp tới: [Có - ngày X / Không]
+   - Flat Kumo levels: [Giá] → S/R mạnh
+
+c. **Tín Hiệu Cross**
+   | Cross | Ngày | Vị trí | Strength |
+   |-------|------|--------|----------|
+   | TK Cross [Bull/Bear] | [Date] | [Trên/Trong/Dưới Kumo] | [Strong/Moderate/Weak] |
+   | Kumo Breakout | [Date/Pending] | - | - |
+
+d. **Chikou Span Confirmation**
+   - Chikou vs Price 26 bars ago: [Trên / Dưới / Ngang]
+   - Chikou clear (không bị cản): [Có / Không]
+   - Xác nhận: **[BULLISH / BEARISH / CHƯA XÁC NHẬN]**
+
+e. **Time Analysis (Ichimoku Numbers)**
+   - Số kỳ từ đỉnh gần nhất: [X] kỳ
+   - Số kỳ từ đáy gần nhất: [X] kỳ
+   - Thời điểm đổi xu hướng tiềm năng: [Ngày dự kiến]
+
+f. **Multi-Timeframe Ichimoku**
+   | Timeframe | Price vs Kumo | Kumo Color | Trend |
+   |-----------|---------------|------------|-------|
+   | Weekly | [Above/Inside/Below] | [Green/Red] | [Bull/Bear/Neutral] |
+   | Daily | [Above/Inside/Below] | [Green/Red] | [Bull/Bear/Neutral] |
+   
+   → Confluence: [Aligned / Conflicting]
+
+**ICHIMOKU SIGNAL STRENGTH SCORE:**
+| Điều kiện | Điểm | Check |
+|-----------|------|-------|
+| Giá > Kumo | +2 | ☐ |
+| TK Cross Bullish | +1 | ☐ |
+| TK Cross trên Kumo | +1 | ☐ |
+| Chikou > Price 26 bars | +1 | ☐ |
+| Future Kumo Xanh | +1 | ☐ |
+| Kumo dày | +1 | ☐ |
+| **TỔNG** | **/7** | |
+
+**Đánh giá:**
+- 6-7 điểm: 🟢 STRONG BUY
+- 4-5 điểm: 🟡 MODERATE BUY
+- 2-3 điểm: 🟠 WEAK/WAIT
+- 0-1 điểm: 🔴 NO TRADE hoặc SELL
+
+**LƯU Ý JSON (method="ichimoku"):**
+- `phase`: "Above Kumo Bullish", "Inside Kumo Neutral", "Below Kumo Bearish", "Kumo Breakout", "TK Cross Bullish/Bearish"
+- `next_event`: "TK Cross pending", "Kumo Breakout imminent", "Chikou confirmation needed", "Kumo Twist ahead"
+- `key_levels`: Tenkan, Kijun, Kumo edges, Flat Kumo levels
+{% endblock core_methodology_analysis %}

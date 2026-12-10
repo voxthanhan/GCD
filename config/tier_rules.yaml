@@ -1,0 +1,614 @@
+# Tier Rules Configuration v2.6
+# Total Rules: 42 (+ priority adjustments for risk rules)
+# Priority: Higher = evaluated first
+# Operators: >=, <=, >, <, ==, !=, between, contains
+#
+# Categories: LEADER, FOMO, OPPORTUNITY, DIVERGENCE, CONTRARIAN, LAGGARD, NEUTRAL, SIGNAL
+# Market Phases: MARKUP, DISTRIBUTION, MARKDOWN, ACCUMULATION
+# Actions: BUY, SELL, HOLD, AVOID, WATCH
+# Risk: LOW, MEDIUM, HIGH
+
+rules:
+  # ===== TIER A: ELITE & STRONG LEADERS =====
+  - tier: "A0"
+    name: "Elite Leader"
+    category: "LEADER"
+    market_phase: "MARKUP"
+    emoji: "🏆"
+    note: "Elite - Top ưu tiên"
+    action: "BUY"
+    risk: "LOW"
+    priority: 100
+    conditions:
+      score:          {op: ">=", value: 80}
+      rs_ibd:         {op: ">=", value: 90}
+      mansfield:      {op: ">=", value: 10}
+      mansfield_slope: {op: ">=", value: 0}      # RS phải stable hoặc tăng
+      z_score:        {op: "<=", value: 1.0}
+
+  - tier: "A1"
+    name: "Strong Leader"
+    category: "LEADER"
+    market_phase: "MARKUP"
+    emoji: "⭐"
+    note: "Leader - Ưu tiên mua"
+    action: "BUY"
+    risk: "LOW"
+    priority: 95
+    conditions:
+      score:     {op: ">=", value: 75}
+      rs_ibd:    {op: ">=", value: 80}
+      mansfield: {op: ">=", value: 5}
+      z_score:   {op: "<=", value: 1.5}
+
+  - tier: "A2"
+    name: "Good Entry"
+    category: "LEADER"
+    market_phase: "MARKUP"
+    emoji: "📈"
+    note: "Mạnh - Entry tốt"
+    action: "BUY"
+    risk: "LOW"
+    priority: 90
+    conditions:
+      score:     {op: ">=", value: 70}
+      rs_ibd:    {op: ">=", value: 70}
+      mansfield: {op: ">=", value: 0}
+      z_score:   {op: "<=", value: 2.0}
+
+  # ===== TIER B: FOMO / EXTENDED =====
+  - tier: "B1"
+    name: "FOMO Alert"
+    category: "FOMO"
+    market_phase: "DISTRIBUTION"
+    emoji: "🚨"
+    note: "FOMO Alert - Giá quá xa POC"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 92
+    conditions:
+      score:   {op: ">=", value: 60}
+      z_score: {op: ">=", value: 2.5}
+
+  - tier: "B2"
+    name: "Extended"
+    category: "FOMO"
+    market_phase: "MARKUP"
+    emoji: "⚡"
+    note: "Mở rộng mạnh - Chờ pullback"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 82
+    conditions:
+      score:     {op: ">=", value: 60}
+      z_score:   {op: ">=", value: 2.0}
+      mansfield: {op: ">=", value: 5}
+
+  - tier: "B3"
+    name: "Extended Weak RS"
+    category: "FOMO"
+    market_phase: "DISTRIBUTION"
+    emoji: "⚠️"
+    note: "Giãn giá, RS yếu - Cẩn thận"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 80
+    conditions:
+      score:   {op: ">=", value: 60}
+      z_score: {op: ">=", value: 1.5}
+      rs_ibd:  {op: "<=", value: 59}
+
+  # ===== TIER C: OVERSOLD OPPORTUNITIES =====
+  - tier: "C1"
+    name: "Oversold Strong"
+    category: "OPPORTUNITY"
+    market_phase: "ACCUMULATION"
+    emoji: "🔥"
+    note: "Oversold + RS mạnh - Tiềm năng"
+    action: "BUY"
+    risk: "MEDIUM"
+    priority: 75
+    conditions:
+      z_score:         {op: "<=", value: -2.0}
+      rs_ibd:          {op: ">=", value: 60}
+      mansfield:       {op: ">=", value: 0}
+      mansfield_slope: {op: ">=", value: 0.3}    # RS đang phục hồi
+
+  - tier: "C2"
+    name: "Mean Reversion"
+    category: "OPPORTUNITY"
+    market_phase: "ACCUMULATION"
+    emoji: "💎"
+    note: "Mean reversion - Theo dõi"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 72
+    conditions:
+      z_score:   {op: "<=", value: -1.5}
+      score:     {op: ">=", value: 55}
+      mansfield: {op: ">=", value: -5}
+
+  # ===== TIER D: DIVERGENCE WARNING =====
+  - tier: "D1"
+    name: "RS High Momentum Low"
+    category: "DIVERGENCE"
+    market_phase: "DISTRIBUTION"
+    emoji: "⚠️"
+    note: "RS cao, động lượng yếu"
+    action: "HOLD"
+    risk: "MEDIUM"
+    priority: 65
+    conditions:
+      rs_ibd: {op: ">=", value: 80}
+      score:  {op: "<=", value: 49}
+
+  - tier: "D2"
+    name: "Outperform Losing Momentum"
+    category: "DIVERGENCE"
+    market_phase: "DISTRIBUTION"
+    emoji: "🔻"
+    note: "Outperform nhưng mất đà"
+    action: "HOLD"
+    risk: "MEDIUM"
+    priority: 62
+    conditions:
+      mansfield: {op: ">=", value: 10}
+      score:     {op: "<=", value: 54}
+
+  - tier: "D3"
+    name: "Wait Breakout"
+    category: "DIVERGENCE"
+    market_phase: "ACCUMULATION"
+    emoji: "⏸️"
+    note: "Chờ xác nhận breakout"
+    action: "WATCH"
+    risk: "LOW"
+    priority: 60
+    conditions:
+      rs_ibd:    {op: ">=", value: 70}
+      score:     {op: "<=", value: 59}
+      mansfield: {op: ">=", value: 0.1}
+
+  # ===== TIER E: EARLY RECOVERY =====
+  - tier: "E1"
+    name: "Early Recovery"
+    category: "CONTRARIAN"
+    market_phase: "ACCUMULATION"
+    emoji: "🔄"
+    note: "Hồi phục sớm - RS đang tăng!"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 55
+    conditions:
+      score:           {op: ">=", value: 65}
+      rs_ibd:          {op: "<=", value: 49}
+      mansfield:       {op: "<=", value: -0.1}
+      mansfield_slope: {op: ">=", value: 0.3}    # Xác nhận RS đang cải thiện
+
+  - tier: "E2"
+    name: "Contrarian Breakout"
+    category: "CONTRARIAN"
+    market_phase: "ACCUMULATION"
+    emoji: "⚡"
+    note: "Breakout ngược xu hướng!"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 52
+    conditions:
+      score:           {op: ">=", value: 60}
+      rs_ibd:          {op: ">=", value: 50}
+      mansfield:       {op: "<=", value: -5}
+      mansfield_slope: {op: ">=", value: 0.5}    # RS đang cải thiện nhanh = breakout thực
+
+  # ===== TIER F: LAGGARDS =====
+  - tier: "F1"
+    name: "Weak Avoid"
+    category: "LAGGARD"
+    market_phase: "MARKDOWN"
+    emoji: "❌"
+    note: "Yếu - Tránh"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 45
+    conditions:
+      score:  {op: "<=", value: 39}
+      rs_ibd: {op: "<=", value: 29}
+
+  - tier: "F2"
+    name: "Strong Underperform"
+    category: "LAGGARD"
+    market_phase: "MARKDOWN"
+    emoji: "📉"
+    note: "Underperform mạnh - Không mua"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 42
+    conditions:
+      score:     {op: "<=", value: 44}
+      mansfield: {op: "<=", value: -10}
+
+  - tier: "F3"
+    name: "Laggard"
+    category: "LAGGARD"
+    market_phase: "MARKDOWN"
+    emoji: "⛔"
+    note: "Laggard - Không hành động"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 40
+    conditions:
+      score:     {op: "<=", value: 49}
+      rs_ibd:    {op: "<=", value: 39}
+      mansfield: {op: "<=", value: -5}
+
+  - tier: "F4"
+    name: "Dead Cat Bounce"
+    category: "LAGGARD"
+    market_phase: "MARKDOWN"
+    emoji: "🚫"
+    note: "Dead cat bounce - Không mua"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 46
+    conditions:
+      score:   {op: "<=", value: 39}
+      z_score: {op: ">=", value: 1.5}
+
+  # ===== TIER G: NEUTRAL =====
+  - tier: "G1"
+    name: "Neutral"
+    category: "NEUTRAL"
+    market_phase: "ACCUMULATION"
+    emoji: "⏸️"
+    note: "Trung lập - Chờ đợi"
+    action: "HOLD"
+    risk: "LOW"
+    priority: 30
+    conditions:
+      score:  {op: "between", value: [45, 55]}
+      rs_ibd: {op: "between", value: [40, 60]}
+
+  # ===== TIER H: SIGNAL FALLBACK =====
+  - tier: "H1"
+    name: "Signal Strong Buy"
+    category: "SIGNAL"
+    market_phase: "MARKUP"
+    emoji: "✅"
+    note: "Tín hiệu mua mạnh"
+    action: "BUY"
+    risk: "MEDIUM"
+    priority: 25
+    conditions:
+      signal: {op: "contains", value: "MUA MẠNH"}
+
+  # === WATCH BUY/SELL with RS SLOPE variants ===
+  
+  - tier: "H2a+"
+    name: "Watch Buy RS Improving"
+    category: "SIGNAL"
+    market_phase: "ACCUMULATION"
+    emoji: "📈"
+    note: "Theo dõi mua (RS↑)"
+    action: "WATCH"
+    risk: "LOW"
+    priority: 25
+    conditions:
+      signal:          {op: "contains", value: "THEO DÕI MUA"}
+      mansfield_slope: {op: ">=", value: 0.3}
+
+  - tier: "H2a-"
+    name: "Watch Buy RS Falling"
+    category: "SIGNAL"
+    market_phase: "DISTRIBUTION"
+    emoji: "⚠️"
+    note: "Cẩn thận (RS↓)"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 25
+    conditions:
+      signal:          {op: "contains", value: "THEO DÕI MUA"}
+      mansfield_slope: {op: "<=", value: -0.3}
+
+  - tier: "H2b+"
+    name: "Watch Sell RS Falling"
+    category: "SIGNAL"
+    market_phase: "DISTRIBUTION"
+    emoji: "📉"
+    note: "Theo dõi bán (RS↓)"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 24
+    conditions:
+      signal:          {op: "contains", value: "THEO DÕI BÁN"}
+      mansfield_slope: {op: "<=", value: -0.3}
+
+  - tier: "H2b-"
+    name: "Watch Sell RS Improving"
+    category: "SIGNAL"
+    market_phase: "ACCUMULATION"
+    emoji: "🔄"
+    note: "Đợi thêm (RS↑)"
+    action: "HOLD"
+    risk: "LOW"
+    priority: 24
+    conditions:
+      signal:          {op: "contains", value: "THEO DÕI BÁN"}
+      mansfield_slope: {op: ">=", value: 0.3}
+
+  # === FALLBACK (no slope condition) ===
+  
+  - tier: "H2a"
+    name: "Signal Watch Buy"
+    category: "SIGNAL"
+    market_phase: "ACCUMULATION"
+    emoji: "👀"
+    note: "Theo dõi mua"
+    action: "WATCH"
+    risk: "LOW"
+    priority: 23
+    conditions:
+      signal: {op: "contains", value: "THEO DÕI MUA"}
+
+  - tier: "H2b"
+    name: "Signal Watch Sell"
+    category: "SIGNAL"
+    market_phase: "DISTRIBUTION"
+    emoji: "⚠️"
+    note: "Theo dõi bán"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 22
+    conditions:
+      signal: {op: "contains", value: "THEO DÕI BÁN"}
+
+  - tier: "H3"
+    name: "Signal Buy"
+    category: "SIGNAL"
+    market_phase: "MARKUP"
+    emoji: "📗"
+    note: "Tín hiệu mua"
+    action: "BUY"
+    risk: "MEDIUM"
+    priority: 20
+    conditions:
+      signal: {op: "contains", value: "MUA"}
+
+  - tier: "H4"
+    name: "Signal Strong Sell"
+    category: "SIGNAL"
+    market_phase: "DISTRIBUTION"
+    emoji: "🔴"
+    note: "Tín hiệu bán mạnh"
+    action: "SELL"
+    risk: "HIGH"
+    priority: 18
+    conditions:
+      signal: {op: "contains", value: "BÁN MẠNH"}
+
+  - tier: "H5"
+    name: "Signal Sell"
+    category: "SIGNAL"
+    market_phase: "DISTRIBUTION"
+    emoji: "📕"
+    note: "Tín hiệu bán"
+    action: "SELL"
+    risk: "MEDIUM"
+    priority: 15
+    conditions:
+      signal: {op: "contains", value: "BÁN"}
+
+  # ============================================================================
+  # NEW RULES FOR GRAY ZONES (v2.1)
+  # Added: 12 rules to cover missing cases in 4D matrix
+  # ============================================================================
+
+  # ===== A-TIER EXTENSIONS: LEADER OPPORTUNITIES =====
+  - tier: "A3"
+    name: "Leader Pullback"
+    category: "OPPORTUNITY"
+    market_phase: "MARKUP"
+    emoji: "🎯"
+    note: "Leader pullback - Entry lý tưởng"
+    action: "BUY"
+    risk: "LOW"
+    priority: 88
+    conditions:
+      score:          {op: ">=", value: 70}
+      rs_ibd:         {op: ">=", value: 60}
+      mansfield:      {op: ">=", value: 0}
+      mansfield_slope: {op: ">=", value: -0.2}   # RS không collapse
+      z_score:        {op: "between", value: [-2.0, -1.0]}
+
+  - tier: "A4"
+    name: "RS Divergence Warning"
+    category: "DIVERGENCE"
+    market_phase: "DISTRIBUTION"
+    emoji: "⚠️"
+    note: "RS cao nhưng Mansfield yếu - Cẩn thận"
+    action: "HOLD"
+    risk: "MEDIUM"
+    priority: 86
+    conditions:
+      score:     {op: ">=", value: 70}
+      rs_ibd:    {op: ">=", value: 70}
+      mansfield: {op: "between", value: [-5.0, 0.0]}
+
+  # ===== B-TIER EXTENSIONS: FOMO WARNINGS =====
+  - tier: "B4"
+    name: "Average Extended"
+    category: "FOMO"
+    market_phase: "DISTRIBUTION"
+    emoji: "⚡"
+    note: "Score TB + Extended - Chờ pullback"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 77
+    conditions:
+      score:   {op: "between", value: [50, 69]}
+      z_score: {op: ">=", value: 1.5}
+
+  - tier: "B5"
+    name: "RS Strong Extended"
+    category: "FOMO"
+    market_phase: "DISTRIBUTION"
+    emoji: "🚨"
+    note: "RS mạnh nhưng extended - Chờ pullback"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 76
+    conditions:
+      score:   {op: "between", value: [55, 69]}
+      rs_ibd:  {op: ">=", value: 70}
+      z_score: {op: ">=", value: 1.5}
+
+  # ===== C-TIER EXTENSIONS: OVERSOLD OPPORTUNITIES =====
+  - tier: "C3"
+    name: "Weak Oversold"
+    category: "CONTRARIAN"
+    market_phase: "MARKDOWN"
+    emoji: "⚡"
+    note: "Yếu + Oversold - Bounce? High risk"
+    action: "WATCH"
+    risk: "HIGH"
+    priority: 67
+    conditions:
+      score:   {op: "between", value: [40, 54]}
+      z_score: {op: "<=", value: -1.5}
+
+  - tier: "C4"
+    name: "Elite Oversold"
+    category: "OPPORTUNITY"
+    market_phase: "ACCUMULATION"
+    emoji: "💎"
+    note: "Elite pullback - Prime entry"
+    action: "BUY"
+    risk: "LOW"
+    priority: 73
+    conditions:
+      score:     {op: ">=", value: 70}
+      mansfield: {op: ">=", value: 10}
+      z_score:   {op: "<=", value: -1.5}
+
+  # ===== D-TIER EXTENSIONS: ACCUMULATION WATCH =====
+  - tier: "D4"
+    name: "Strong RS Accumulation"
+    category: "OPPORTUNITY"
+    market_phase: "ACCUMULATION"
+    emoji: "🔎"
+    note: "RS mạnh, chờ momentum - Watch breakout"
+    action: "WATCH"
+    risk: "LOW"
+    priority: 58
+    conditions:
+      score:     {op: "between", value: [55, 69]}
+      rs_ibd:    {op: ">=", value: 70}
+      mansfield: {op: ">=", value: 5}
+      z_score:   {op: "between", value: [-1.0, 1.5]}
+
+  # ===== E-TIER EXTENSIONS: EARLY MOVERS =====
+  - tier: "E3"
+    name: "Early Mover"
+    category: "CONTRARIAN"
+    market_phase: "ACCUMULATION"
+    emoji: "🚀"
+    note: "Breakout sớm - RS chưa catch up"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 53
+    conditions:
+      score:     {op: ">=", value: 65}
+      rs_ibd:    {op: "<=", value: 49}
+      mansfield: {op: "<=", value: -5}
+
+  # ===== F-TIER EXTENSIONS: LAGGARD DETAILS =====
+  - tier: "F5"
+    name: "Weakening"
+    category: "LAGGARD"
+    market_phase: "DISTRIBUTION"
+    emoji: "📉"
+    note: "Đang suy yếu - Theo dõi breakdown"
+    action: "AVOID"
+    risk: "MEDIUM"
+    priority: 37
+    conditions:
+      score:     {op: "between", value: [40, 54]}
+      rs_ibd:    {op: "between", value: [40, 59]}
+      mansfield: {op: "between", value: [-5.0, 5.0]}
+      z_score:   {op: "between", value: [-1.5, 1.5]}
+
+  - tier: "F6"
+    name: "Capitulation"
+    category: "LAGGARD"
+    market_phase: "MARKDOWN"
+    emoji: "💀"
+    note: "Capitulation - Không bắt dao rơi"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 34
+    conditions:
+      score:   {op: "<=", value: 39}
+      z_score: {op: "<=", value: -2.0}
+
+  - tier: "F7"
+    name: "Pending Breakdown"
+    category: "LAGGARD"
+    market_phase: "DISTRIBUTION"
+    emoji: "🔻"
+    note: "RS chưa breakdown - Chờ confirm"
+    action: "AVOID"
+    risk: "HIGH"
+    priority: 33
+    conditions:
+      score:     {op: "<=", value: 39}
+      rs_ibd:    {op: ">=", value: 40}
+      mansfield: {op: "<=", value: -5}
+
+  # ===== G-TIER EXTENSIONS: NEUTRAL EXPANDED =====
+  - tier: "G2"
+    name: "Full Neutral"
+    category: "NEUTRAL"
+    market_phase: "ACCUMULATION"
+    emoji: "➖"
+    note: "Hoàn toàn trung bình - Không edge"
+    action: "HOLD"
+    risk: "LOW"
+    priority: 27
+    conditions:
+      score:     {op: "between", value: [55, 65]}
+      rs_ibd:    {op: "between", value: [50, 69]}
+      mansfield: {op: "between", value: [-5.0, 5.0]}
+      z_score:   {op: "between", value: [-1.0, 1.0]}
+
+  # ============================================================================
+  # MANSFIELD RS SLOPE RULES (v2.2)
+  # Added: 2 rules using mansfield_slope for early detection
+  # ============================================================================
+
+  # RS DETERIORATING - Distribution Warning
+  - tier: "B6"
+    name: "RS Deteriorating"
+    category: "DIVERGENCE"
+    market_phase: "DISTRIBUTION"
+    emoji: "📉"
+    note: "RS đang suy yếu - Cẩn thận"
+    action: "HOLD"
+    risk: "MEDIUM"
+    priority: 79
+    conditions:
+      mansfield:       {op: ">=", value: 5}
+      mansfield_slope: {op: "<=", value: -0.5}
+
+  # RS IMPROVING - Early Mover Detection
+  - tier: "E4"
+    name: "RS Improving"
+    category: "CONTRARIAN"
+    market_phase: "ACCUMULATION"
+    emoji: "🔄"
+    note: "RS đang cải thiện - Watch closely"
+    action: "WATCH"
+    risk: "MEDIUM"
+    priority: 54
+    conditions:
+      mansfield:       {op: "<=", value: 0}
+      mansfield_slope: {op: ">=", value: 0.5}
+

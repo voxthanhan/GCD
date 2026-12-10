@@ -1,0 +1,36 @@
+version: '1.0'
+default_weights:
+  trend: 0.2
+  momentum: 0.25
+  volume: 0.25
+  volatility: 0.3
+adaptive_weights:
+  strong_uptrend:
+    trend: 0.25
+    momentum: 0.2
+    volume: 0.1
+    volatility: 0.45
+  strong_downtrend:
+    trend: 0.15
+    momentum: 0.1
+    volume: 0.25
+    volatility: 0.5
+  sideway:
+    trend: 0.1
+    momentum: 0.1
+    volume: 0.2
+    volatility: 0.6
+  high_volatility:
+    trend: 0.2
+    momentum: 0.25
+    volume: 0.3
+    volatility: 0.25
+regime:
+  adx_strong_threshold: 23
+  adx_sideway_threshold: 21
+  atr_high_vol_threshold: 6.0
+post_score:
+  momentum_decay_factor: 0.16
+  candlestick_factor: 0.18
+leadership:
+  industry_flow_threshold: 10.0

@@ -1,0 +1,11 @@
+# Full analysis
+python scripts/signal_performance.py
+
+# Filter by date range
+python scripts/signal_performance.py --from 2025-01-01 --to 2026-03-20
+
+# Specific horizon
+python scripts/signal_performance.py --horizon 5
+
+# Export only
+python scripts/signal_performance.py --export-csv --export-md

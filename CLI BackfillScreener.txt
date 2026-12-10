@@ -1,0 +1,11 @@
+# Full backfill (all symbols, 800 days, skip 300 warmup)
+python -m scripts.backfill_screener
+
+# Test with specific symbols
+python -m scripts.backfill_screener --symbols FPT VCB --days-back 400
+
+# Dry run (compute but don't write to DB)
+python -m scripts.backfill_screener --dry-run -v
+
+# Custom warmup and workers
+python -m scripts.backfill_screener --warmup 300 --workers 5 --days-back 1500

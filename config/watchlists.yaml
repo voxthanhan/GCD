@@ -1,0 +1,245 @@
+version: '1.0'
+market_indices:
+- VNINDEX
+- HNXINDEX
+- VN30
+- HNX30
+- VNALL
+- VN100
+sector_classification:
+  cyclical:
+  - Ngân hàng
+  - BĐS Dân cư
+  - BĐS KCN
+  - Chứng khoán
+  - Thép
+  - Xây dựng - vật liệu
+  defensive:
+  - Thực phẩm
+  - Điện
+  - Bảo hiểm
+  growth:
+  - Công nghệ
+  - Bán lẻ
+watchlists:
+  VN30:
+  - ACB
+  - BCM
+  - BID
+  - DGC
+  - CTG
+  - FPT
+  - GAS
+  - GVR
+  - HDB
+  - HPG
+  - MBB
+  - MSN
+  - MWG
+  - PDR
+  - PLX
+  - VIB
+  - POW
+  - SAB
+  - SSI
+  - STB
+  - TCB
+  - TPB
+  - VCB
+  - VHM
+  - VIC
+  - SHB
+  - VJC
+  - VNM
+  - VPB
+  - VRE
+  Ngân hàng:
+  - VCB
+  - BID
+  - CTG
+  - MBB
+  - TCB
+  - VPB
+  - ACB
+  - HDB
+  - STB
+  - TPB
+  - VIB
+  - LPB
+  - SHB
+  - OCB
+  - EIB
+  - MSB
+  - NAB
+  - ABB
+  - BVB
+  - VBB
+  - BAB
+  BĐS Dân cư:
+  - AGG
+  - CEO
+  - DIG
+  - DXG
+  - HDC
+  - HDG
+  - KDH
+  - NLG
+  - NVL
+  - PDR
+  - TCH
+  - VHM
+  - VPI
+  BĐS KCN:
+  - KBC
+  - SZC
+  - SIP
+  - BCM
+  - D2D
+  - IDC
+  - VGC
+  - LHG
+  Vingroup:
+  - VIC
+  - VHM
+  - VRE
+  - VPL
+  Viettel:
+  - VGI
+  - CTR
+  - VTP
+  - VTK
+  Chứng khoán:
+  - SSI
+  - VCI
+  - HCM
+  - VND
+  - SHS
+  - MBS
+  - VIX
+  - CTS
+  - BSI
+  - TCX
+  - VPX
+  - VCK
+  - FTS
+  - ORS
+  - AGR
+  - TVS
+  - DSC
+  - BVS
+  - DSE
+  Thép:
+  - HPG
+  - HSG
+  - NKG
+  - TLH
+  - POM
+  - SMC
+  Xây dựng - vật liệu:
+  - CTD
+  - HBC
+  - VCG
+  - FCN
+  - HUT
+  - LCG
+  - HHV
+  - DPG
+  - KSB
+  - DHA
+  - NNC
+  - CTI
+  - CII
+  - VCS
+  - HT1
+  - BMP
+  Dầu khí:
+  - GAS
+  - PLX
+  - PVD
+  - PVS
+  - BSR
+  - OIL
+  - PVT
+  - PVP
+  - PVB
+  Điện:
+  - GEG
+  - NT2
+  - PC1
+  - POW
+  - QTP
+  - REE
+  - TV1
+  - TV2
+  - VSH
+  Bán lẻ:
+  - MWG
+  - PNJ
+  - DGW
+  - FRT
+  - PSD
+  - PET
+  Công nghệ:
+  - FPT
+  - CMG
+  - ELC
+  - FOX
+  Hàng không:
+  - VJC
+  - HVN
+  - ACV
+  - AST
+  - SCS
+  Vận tải biển:
+  - GMD
+  - VOS
+  - HAH
+  - TOS
+  - VSC
+  - PHP
+  - SGP
+  Hóa chất:
+  - DGC
+  - DCM
+  - DPM
+  - CSV
+  - LAS
+  - BFC
+  - PAT
+  - DDV
+  Cao su:
+  - GVR
+  - PHR
+  - DPR
+  Thủy sản:
+  - VHC
+  - ANV
+  - IDI
+  - FMC
+  - MPC
+  Thực phẩm:
+  - VNM
+  - SAB
+  - MSN
+  - QNS
+  - MCH
+  Bảo hiểm:
+  - BVH
+  - PVI
+  - MIG
+  - BMI
+  Dệt May:
+  - VGT
+  - TNG
+  - MSH
+  - TCM
+  - STK
+  Nông nghiệp:
+  - HAG
+  - HNG
+  - DBC
+  - BAF
+  - MML
+  - PAN
+  - SBT
+  - AGM

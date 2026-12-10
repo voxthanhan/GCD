@@ -1,0 +1,12 @@
+# Show data summary
+python -m optimizer.runner --info
+
+python -m optimizer.runner --phase 1 --n-trials 200   # Score Internals
+python -m optimizer.runner --phase 2 --n-trials 200   # Weights + Regime
+python -m optimizer.runner --phase 3 --n-trials 200   # Penalty/Reward
+python -m optimizer.runner --phase 4 --n-trials 200   # Signal Classifier
+python -m optimizer.runner --phase 5 --n-trials 200   # Cross-Layer
+python -m optimizer.runner --phase 6 --n-trials 200
+python -m optimizer.runner --phase all --n-trials 200                 # Full pipeline
+
+

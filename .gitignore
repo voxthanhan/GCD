@@ -1,0 +1,34 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python caches and coverage
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local databases and generated outputs
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.log
+/optimizer_log.txt
+/pytest_log.txt
+/cache/
+/config/backups/
+/logs/
+/reports/
+/temp/
+
+# Local workspace and separate Git checkout
+/.vscode/
+/vnstock-agent-guide/
